@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>Smart Expense Splitter</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#0a0e1a;--bg2:#0f1525;--bg3:#151d30;--bg4:#1a2438;
+    --card:#111827;--card2:#162032;
+    --border:#1e2d45;--border2:#253548;
+    --cyan:#00d4e8;--cyan2:#00b8cc;
+    --gold:#f5a623;--gold2:#e09100;
+    --green:#00e676;--green2:#00c853;
+    --red:#ff5252;--purple:#7c3aed;
+    --text:#e8f0fe;--text2:#8899bb;--text3:#4a5a7a;
+    --radius:14px;--radius-sm:10px;
+  }
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;overflow-x:hidden;-webkit-text-size-adjust:100%}
+  body{min-height:100vh;background:radial-gradient(ellipse 80% 60% at 20% 0%,#0a1f3a 0%,var(--bg) 60%),radial-gradient(ellipse 60% 50% at 80% 100%,#0a2a2a 0%,transparent 60%);padding-bottom:90px}
+
+  .header{padding:20px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+  .header-icon{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#00d4e8,#0066cc);display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 0 20px #00d4e840;flex-shrink:0}
+  .header-text{min-width:0;flex:1}
+  .header-text h1{font-size:clamp(18px,5vw,26px);font-weight:800;background:linear-gradient(135deg,#00d4e8,#ffffff,#00d4e8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-0.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-text p{color:var(--text2);font-size:12px;margin-top:2px;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-actions{display:flex;gap:8px;width:100%;margin-top:4px}
+  .btn-outline{background:transparent;border:1px solid var(--border2);color:var(--text2);padding:9px 14px;border-radius:var(--radius-sm);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;letter-spacing:.3px;flex:1;white-space:nowrap}
+  .btn-outline:active{border-color:var(--cyan);color:var(--cyan);background:#00d4e810}
+  .btn-primary{background:linear-gradient(135deg,var(--cyan),#0088cc);color:#000;border:none;padding:9px 14px;border-radius:var(--radius-sm);font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.3px;flex:1.4;white-space:nowrap}
+  .btn-primary:active{box-shadow:0 0 16px #00d4e840;transform:translateY(1px)}
+
+  .main{display:flex;flex-direction:column;padding:16px;gap:16px;position:relative;max-width:760px;margin:0 auto}
+
+  .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 10px;position:relative;overflow:hidden;text-align:center}
+  .stat-card::after{content:'';position:absolute;top:0;right:0;width:60px;height:60px;border-radius:50%;background:var(--accent-glow,#00d4e8);opacity:.06;transform:translate(15px,-15px)}
+  .stat-label{font-size:9.5px;color:var(--text2);font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:6px}
+  .stat-value{font-size:clamp(14px,4vw,20px);font-weight:800;letter-spacing:-0.5px;color:var(--text);word-break:break-word}
+  .stat-card.cyan{--accent-glow:#00d4e8}
+  .stat-card.gold{--accent-glow:#f5a623}
+  .stat-card.green{--accent-glow:#00e676}
+  .stat-card.cyan .stat-value{color:var(--cyan)}
+  .stat-card.gold .stat-value{color:var(--gold)}
+  .stat-card.green .stat-value{color:var(--green)}
+
+  .add-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+  .card-title{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .card-title-icon{width:26px;height:26px;border-radius:8px;background:#00d4e815;border:1px solid #00d4e830;display:flex;align-items:center;justify-content:center;color:var(--cyan);font-size:13px;flex-shrink:0}
+  .card-title h2{font-size:15px;font-weight:700;color:var(--text)}
+  .card-subtitle{color:var(--text2);font-size:12px;margin-bottom:16px;margin-left:36px}
+  .add-form{display:flex;flex-direction:column;gap:12px}
+  .form-row{display:flex;gap:10px}
+  .form-group{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
+  .form-label{font-size:10.5px;font-weight:700;color:var(--text2);letter-spacing:.5px;text-transform:uppercase}
+  .inp,select.inp{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;color:var(--text);font-size:16px;outline:none;transition:all .2s;width:100%;font-family:inherit}
+  .inp:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #00d4e815}
+  .inp::placeholder{color:var(--text3)}
+  .inp-amt{padding-left:26px}
+  .inp-wrap{position:relative}
+  .inp-prefix{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text2);font-size:14px;pointer-events:none}
+  select.inp{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath fill='%238899bb' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:32px}
+  .add-btn{background:linear-gradient(135deg,var(--cyan),#0088cc);color:#000;border:none;border-radius:var(--radius-sm);width:100%;height:48px;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+  .add-btn:active{transform:scale(.98)}
+  .presets{display:flex;gap:7px;margin-top:14px;flex-wrap:wrap}
+  .preset-chip{background:var(--bg3);border:1px solid var(--border);color:var(--text2);padding:6px 11px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;transition:all .2s}
+  .preset-chip:active{border-color:var(--cyan);color:var(--cyan);background:#00d4e810}
+
+  .cat-pill{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:3px 9px;border-radius:8px;white-space:nowrap}
+  .cat-food{background:#2d1a0d;color:#ffab40;border:1px solid #4a2f15}
+  .cat-travel{background:#0a1929;color:#58a6ff;border:1px solid #1a3a5c}
+  .cat-hotel{background:#1a0d2e;color:#bc8cff;border:1px solid #3d1f6b}
+  .cat-fun{background:#0d2618;color:#3fb950;border:1px solid #1b4332}
+  .cat-other{background:#1a2438;color:#8899bb;border:1px solid #253548}
+
+  .list-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+  .expense-item{display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:10px;position:relative}
+  .expense-top{display:flex;align-items:center;gap:12px}
+  .avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;flex-shrink:0;letter-spacing:.5px}
+  .member-info{flex:1;min-width:0}
+  .member-name{font-size:14px;font-weight:700;color:var(--text);text-transform:capitalize}
+  .member-sub{font-size:11px;color:var(--text2);margin-top:2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .member-amount{font-size:16px;font-weight:800;color:var(--cyan);letter-spacing:-.3px;text-align:right;flex-shrink:0}
+  .del-btn{background:none;border:none;color:var(--text3);cursor:pointer;font-size:20px;padding:2px 4px;border-radius:6px;line-height:1;flex-shrink:0}
+  .del-btn:active{color:var(--red);background:#ff525215}
+
+  .history-acc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden}
+  .history-acc-header{padding:9px 12px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none}
+  .history-acc-title{font-size:10.5px;font-weight:700;color:var(--text2);letter-spacing:.5px;text-transform:uppercase;display:flex;align-items:center;gap:6px}
+  .acc-arrow{display:inline-block;transition:transform .3s;color:var(--text3);font-size:12px}
+  .acc-arrow.open{transform:rotate(180deg)}
+  .history-acc-body{max-height:0;overflow:hidden;transition:max-height .35s cubic-bezier(.4,0,.2,1)}
+  .history-acc-body.open{max-height:600px}
+  .history-row{display:flex;align-items:flex-start;gap:8px;padding:9px 12px;border-top:1px solid var(--border);flex-wrap:wrap}
+  .history-idx{width:18px;height:18px;border-radius:50%;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--text3);flex-shrink:0;margin-top:2px}
+  .history-main{flex:1;min-width:120px}
+  .history-date{font-size:10.5px;color:var(--text3)}
+  .history-note{font-size:11px;color:var(--text2);margin-top:2px;font-style:italic}
+  .history-amt{font-weight:700;font-size:13px;color:var(--gold);white-space:nowrap}
+  .history-tag{font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:8px}
+  .tag-over{background:#00266a;color:#58a6ff;border:1px solid #1a3a6b}
+  .tag-under{background:#2d0f0f;color:#f85149;border:1px solid #4a1515}
+  .tag-fair{background:#0d2618;color:#3fb950;border:1px solid #1b4332}
+
+  .settle-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+  .settle-item{display:flex;align-items:center;gap:10px;padding:13px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:10px;flex-wrap:wrap}
+  .settle-item.done{opacity:.4;filter:grayscale(.7)}
+  .s-pair{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+  .s-ava{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0}
+  .s-name{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70px}
+  .s-from .s-name{color:#ff8a80}
+  .s-to .s-name{color:#69f0ae}
+  .s-arrow{color:var(--text3);font-size:16px;flex-shrink:0}
+  .s-amount{font-size:15px;font-weight:800;color:var(--gold);width:100%;text-align:right;order:5}
+  .done-btn{background:none;border:1px solid #1b4332;color:#3fb950;padding:6px 12px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;width:100%;order:6}
+  .done-btn.marked{background:#0d2618}
+  .info-banner{background:#001830;border:1px solid #1a3a6b;color:#58a6ff;border-radius:var(--radius-sm);padding:10px 13px;font-size:12px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .success-banner{background:#0d2618;border:1px solid #1b4332;color:#3fb950;border-radius:var(--radius-sm);padding:10px 13px;font-size:13px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+
+  .cat-breakdown{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .cat-bar-row{display:flex;align-items:center;gap:10px}
+  .cat-bar-label{font-size:11px;font-weight:600;color:var(--text2);width:60px;flex-shrink:0}
+  .cat-bar-track{flex:1;height:8px;background:var(--bg3);border-radius:5px;overflow:hidden}
+  .cat-bar-fill{height:100%;border-radius:5px;transition:width .4s}
+  .cat-bar-amt{font-size:11px;font-weight:700;color:var(--text2);width:62px;text-align:right;flex-shrink:0}
+
+  .calc-fab{position:fixed;bottom:18px;right:18px;z-index:200;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+  .calc-toggle{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),#0088cc);border:none;color:#000;font-size:21px;cursor:pointer;box-shadow:0 4px 24px #00d4e840;transition:all .25s;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .calc-toggle:active{transform:scale(.92)}
+  .calc-panel{background:#0f1a2e;border:1px solid #1e3050;border-radius:18px;padding:16px;width:min(86vw,270px);box-shadow:0 8px 40px #000a;transition:all .3s cubic-bezier(.4,0,.2,1);transform-origin:bottom right}
+  .calc-panel.hidden{opacity:0;transform:scale(.8) translateY(20px);pointer-events:none}
+  .calc-panel.visible{opacity:1;transform:scale(1) translateY(0)}
+  .calc-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .calc-title{font-size:13px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:7px}
+  .calc-close{background:none;border:none;color:var(--text3);cursor:pointer;font-size:20px;line-height:1;padding:4px}
+  .calc-display{background:#070e1a;border:1px solid #1a2d45;border-radius:10px;padding:12px 16px;margin-bottom:12px;text-align:right;min-height:54px;display:flex;flex-direction:column;justify-content:flex-end}
+  .calc-expr{font-size:11px;color:var(--text3);min-height:16px;margin-bottom:2px;word-break:break-all}
+  .calc-num{font-size:23px;font-weight:700;color:var(--cyan);letter-spacing:-.5px;word-break:break-all}
+  .calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+  .ck{border:none;border-radius:9px;padding:0;height:46px;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .ck:active{transform:scale(.92)}
+  .ck-num{background:#1a2a40;color:var(--text)}
+  .ck-op{background:#1a3a50;color:var(--cyan)}
+  .ck-eq{background:linear-gradient(135deg,var(--green),#00a040);color:#000}
+  .ck-use{background:linear-gradient(135deg,var(--cyan),#0088cc);color:#000;font-size:11px;font-weight:800;letter-spacing:.5px}
+  .ck-clr{background:#2d1515;color:var(--red)}
+  .ck-span2{grid-column:span 2}
+  .ck-zero{grid-column:span 2}
+  .calc-sep{height:1px;background:var(--border);margin:8px 0}
+
+  .empty{text-align:center;padding:34px 16px;color:var(--text3)}
+  .empty-emoji{font-size:36px;margin-bottom:10px;opacity:.5}
+  .sec-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:8px}
+  .count-badge{background:var(--bg3);border:1px solid var(--border2);color:var(--text2);padding:3px 9px;border-radius:12px;font-size:10.5px;font-weight:700;white-space:nowrap}
+
+  .toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:#1a2438;border:1px solid #1e3050;color:#e8f0fe;padding:10px 18px;border-radius:10px;font-size:12.5px;font-weight:600;z-index:9999;box-shadow:0 4px 20px #000a;max-width:90vw;text-align:center}
+
+  @media (min-width:640px){
+    .header{padding:28px 40px 20px}
+    .header-actions{width:auto;margin-top:0;margin-left:auto}
+    .btn-outline,.btn-primary{flex:none}
+    .main{padding:28px 40px;gap:22px}
+    .stats-row{gap:16px}
+    .stat-card{padding:22px 24px;text-align:left}
+    .add-form{flex-direction:column}
+    .form-row{flex-direction:row}
+    .add-btn{width:100%;height:48px;border-radius:var(--radius-sm);font-size:15px;margin-top:2px}
+    .settle-item{flex-wrap:nowrap}
+    .s-amount{width:auto;order:0;margin-left:auto}
+    .done-btn{width:auto;order:0;margin-left:10px}
+    .calc-fab{bottom:28px;right:28px}
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+  <div class="header-icon">💳</div>
+  <div class="header-text">
+    <h1 id="tripTitle">Smart Expense Splitter</h1>
+    <p>Split Smart • Pay Fair • Travel Happy</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn-outline" onclick="clearAll()">🗑 Clear</button>
+    <button class="btn-primary" onclick="calculate()">⚡ Calculate</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="stats-row">
+    <div class="stat-card cyan">
+      <div class="stat-label">Total</div>
+      <div class="stat-value" id="statTotal">₹0</div>
+    </div>
+    <div class="stat-card gold">
+      <div class="stat-label">Friends</div>
+      <div class="stat-value" id="statCount">0</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">Per Person</div>
+      <div class="stat-value" id="statPer">₹0</div>
+    </div>
+  </div>
+
+  <div class="add-card">
+    <div class="card-title">
+      <div class="card-title-icon">➕</div>
+      <h2>Add New Expense</h2>
+    </div>
+    <div class="card-subtitle">Friend ka naam, amount aur category daalo.</div>
+    <div class="add-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Friend Name</label>
+          <input class="inp" id="nameInp" placeholder="Enter name" maxlength="20" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Amount Paid</label>
+          <div class="inp-wrap">
+            <span class="inp-prefix">₹</span>
+            <input class="inp inp-amt" id="amtInp" type="number" inputmode="decimal" placeholder="0" min="0" />
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select class="inp" id="catInp">
+            <option value="food">🍕 Food</option>
+            <option value="travel">✈️ Travel</option>
+            <option value="hotel">🏨 Hotel</option>
+            <option value="fun">🎮 Fun</option>
+            <option value="other">📦 Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Note (optional)</label>
+          <input class="inp" id="noteInp" placeholder="e.g. dinner bill" maxlength="40" />
+        </div>
+      </div>
+      <button class="add-btn" onclick="addMember()">+ Add Expense</button>
+    </div>
+    <div class="presets">
+      <span style="font-size:10.5px;color:var(--text3);align-self:center;font-weight:600">QUICK ADD:</span>
+      <button class="preset-chip" onclick="preset('Sagar',500)">Sagar ₹500</button>
+      <button class="preset-chip" onclick="preset('Rahul',300)">Rahul ₹300</button>
+      <button class="preset-chip" onclick="preset('Amit',700)">Amit ₹700</button>
+    </div>
+  </div>
+
+  <div class="list-card" id="listSection">
+    <div class="sec-header">
+      <div class="card-title" style="margin-bottom:0">
+        <div class="card-title-icon">📋</div>
+        <h2>Expense List</h2>
+      </div>
+      <span class="count-badge" id="listCount">0 members</span>
+    </div>
+    <div id="expenseList">
+      <div class="empty">
+        <div class="empty-emoji">🧾</div>
+        <p>All added expenses will appear below.</p>
+      </div>
+    </div>
+    <div id="catBreakdownWrap"></div>
+  </div>
+
+  <div id="settleSection" style="display:none">
+    <div class="settle-card">
+      <div class="sec-header">
+        <div class="card-title" style="margin-bottom:0">
+          <div class="card-title-icon">⚡</div>
+          <h2>Settlement Plan</h2>
+        </div>
+        <span class="count-badge" id="settleCount"></span>
+      </div>
+      <div id="settleList"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- FLOATING CALCULATOR -->
+<div class="calc-fab" id="calcFab">
+  <div class="calc-panel hidden" id="calcPanel">
+    <div class="calc-header">
+      <div class="calc-title">🧮 Calculator</div>
+      <button class="calc-close" onclick="toggleCalc()">✕</button>
+    </div>
+    <div class="calc-display">
+      <div class="calc-expr" id="calcExpr"></div>
+      <div class="calc-num" id="calcDisp">0</div>
+    </div>
+    <div class="calc-grid">
+      <button class="ck ck-clr" onclick="calcC()">C</button>
+      <button class="ck ck-op" onclick="calcBS()">⌫</button>
+      <button class="ck ck-op" onclick="calcOp('%')">%</button>
+      <button class="ck ck-op" onclick="calcOp('÷')">÷</button>
+      <button class="ck ck-num" onclick="calcNum('7')">7</button>
+      <button class="ck ck-num" onclick="calcNum('8')">8</button>
+      <button class="ck ck-num" onclick="calcNum('9')">9</button>
+      <button class="ck ck-op" onclick="calcOp('×')">×</button>
+      <button class="ck ck-num" onclick="calcNum('4')">4</button>
+      <button class="ck ck-num" onclick="calcNum('5')">5</button>
+      <button class="ck ck-num" onclick="calcNum('6')">6</button>
+      <button class="ck ck-op" onclick="calcOp('−')">−</button>
+      <button class="ck ck-num" onclick="calcNum('1')">1</button>
+      <button class="ck ck-num" onclick="calcNum('2')">2</button>
+      <button class="ck ck-num" onclick="calcNum('3')">3</button>
+      <button class="ck ck-op" onclick="calcOp('+')">+</button>
+      <button class="ck ck-num ck-zero" onclick="calcNum('0')">0</button>
+      <button class="ck ck-num" onclick="calcDot()">.</button>
+      <button class="ck ck-eq" onclick="calcEq()">=</button>
+      <div class="calc-sep" style="grid-column:span 4"></div>
+      <button class="ck ck-use ck-span2" onclick="useCalcVal()">USE ↗</button>
+      <button class="ck ck-op ck-span2" style="font-size:11px;font-weight:700" onclick="calcSplit()">SPLIT ÷</button>
+    </div>
+  </div>
+  <button class="calc-toggle" id="calcToggleBtn" onclick="toggleCalc()">🧮</button>
+</div>
+
+<script>
+const COLORS=['#00d4e8','#f5a623','#00e676','#bc8cff','#ff7043','#69f0ae','#40c4ff','#ffab40'];
+const CAT_META={
+  food:{label:'Food',emoji:'🍕',cls:'cat-food',color:'#ffab40'},
+  travel:{label:'Travel',emoji:'✈️',cls:'cat-travel',color:'#58a6ff'},
+  hotel:{label:'Hotel',emoji:'🏨',cls:'cat-hotel',color:'#bc8cff'},
+  fun:{label:'Fun',emoji:'🎮',cls:'cat-fun',color:'#3fb950'},
+  other:{label:'Other',emoji:'📦',cls:'cat-other',color:'#8899bb'}
+};
+const STORAGE_KEY='expense_splitter_data_v1';
+
+let members=[];
+let payHistory={};
+let settlements=[];
+let settled=[];
+
+function getColor(i){return COLORS[i%COLORS.length]}
+function initials(n){return n.slice(0,2).toUpperCase()}
+function fmt(n){return'₹'+Math.round(n).toLocaleString('en-IN')}
+function fmtDec(n){return'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+
+function saveData(){
+  try{
+    localStorage.setItem(STORAGE_KEY,JSON.stringify({members,payHistory,settlements,settled}));
+  }catch(e){console.warn('Save failed',e);}
+}
+function loadData(){
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    const d=JSON.parse(raw);
+    members=d.members||[];
+    payHistory=d.payHistory||{};
+    settlements=d.settlements||[];
+    settled=d.settled||[];
+  }catch(e){console.warn('Load failed',e);}
+}
+
+function preset(name,amt){
+  document.getElementById('nameInp').value=name;
+  document.getElementById('amtInp').value=amt;
+  addMember();
+}
+
+function addMember(){
+  const name=document.getElementById('nameInp').value.trim();
+  const amt=parseFloat(document.getElementById('amtInp').value);
+  const cat=document.getElementById('catInp').value;
+  const note=document.getElementById('noteInp').value.trim();
+  if(!name){showToast('⚠️ Name daalo!');return;}
+  if(isNaN(amt)||amt<=0){showToast('⚠️ Valid amount daalo!');return;}
+  const entry={amount:amt,date:new Date().toLocaleDateString('en-IN'),ts:Date.now(),category:cat,note:note};
+  const existing=members.find(m=>m.name.toLowerCase()===name.toLowerCase());
+  if(existing){
+    if(!payHistory[existing.name]) payHistory[existing.name]=[];
+    payHistory[existing.name].push(entry);
+    existing.amount+=amt;
+  } else {
+    const idx=members.length;
+    members.push({name,amount:amt,color:getColor(idx)});
+    if(!payHistory[name]) payHistory[name]=[];
+    payHistory[name].push(entry);
+  }
+  document.getElementById('nameInp').value='';
+  document.getElementById('amtInp').value='';
+  document.getElementById('noteInp').value='';
+  settlements=[];settled=[];
+  saveData();
+  render();
+}
+
+function removeMember(i){
+  const m=members[i];
+  delete payHistory[m.name];
+  members.splice(i,1);
+  settlements=[];settled=[];
+  saveData();
+  render();
+}
+
+function clearAll(){
+  if(members.length&&!confirm('All Clear.')) return;
+  members=[];settlements=[];settled=[];payHistory={};
+  saveData();
+  render();
+}
+function render(){
+  const total=members.reduce((s,m)=>s+m.amount,0);
+  const per=members.length?total/members.length:0;
+  document.getElementById('statTotal').textContent=fmt(total);
+  document.getElementById('statCount').textContent=members.length;
+  document.getElementById('statPer').textContent=fmt(per);
+  document.getElementById('listCount').textContent=members.length+' member'+(members.length!==1?'s':'');
+
+  const list=document.getElementById('expenseList');
+  const catWrap=document.getElementById('catBreakdownWrap');
+
+  if(members.length===0){
+    list.innerHTML='<div class="empty"><div class="empty-emoji">🧾</div><p>All added expenses will appear below.</p></div>';
+    document.getElementById('settleSection').style.display='none';
+    catWrap.innerHTML='';
+    return;
+  }
+
+  list.innerHTML=members.map((m,i)=>{
+    const hist=payHistory[m.name]||[];
+    const diff=m.amount-per;
+    const tag=Math.abs(diff)<0.5?'fair':diff>0?'over':'under';
+    const tagLabel=tag==='fair'?'Fair':tag==='over'?'Overpaid':'Underpaid';
+    const tagClass=tag==='fair'?'tag-fair':tag==='over'?'tag-over':'tag-under';
+    const accId='acc'+i;
+    return '<div class="expense-item">'+
+      '<div class="expense-top">'+
+        '<div class="avatar" style="background:'+m.color+'20;color:'+m.color+'">'+initials(m.name)+'</div>'+
+        '<div class="member-info">'+
+          '<div class="member-name">'+escapeHtml(m.name)+'</div>'+
+          '<div class="member-sub"><span>'+hist.length+' payment'+(hist.length!==1?'s':'')+'</span><span class="history-tag '+tagClass+'">'+tagLabel+'</span></div>'+
+        '</div>'+
+        '<div class="member-amount">'+fmt(m.amount)+'</div>'+
+        '<button class="del-btn" onclick="removeMember('+i+')">×</button>'+
+      '</div>'+
+      (hist.length>0?
+        '<div class="history-acc">'+
+          '<div class="history-acc-header" onclick="toggleAcc(\''+accId+'\')">'+
+            '<div class="history-acc-title">📂 Payment History</div>'+
+            '<span class="acc-arrow" id="'+accId+'-arrow">▾</span>'+
+          '</div>'+
+          '<div class="history-acc-body" id="'+accId+'">'+
+            hist.map((p,j)=>{
+              const cm=CAT_META[p.category]||CAT_META.other;
+              return '<div class="history-row">'+
+                  '<div class="history-idx">'+(j+1)+'</div>'+
+                  '<div class="history-main">'+
+                    '<div class="history-date">'+p.date+' <span class="cat-pill '+cm.cls+'">'+cm.emoji+' '+cm.label+'</span></div>'+
+                    (p.note?'<div class="history-note">"'+escapeHtml(p.note)+'"</div>':'')+
+                  '</div>'+
+                  '<span class="history-amt">'+fmt(p.amount)+'</span>'+
+                '</div>';
+            }).join('')+
+          '</div>'+
+        '</div>'
+      :'')+
+    '</div>';
+  }).join('');
+
+  renderCategoryBreakdown(total);
+
+  if(settlements.length>0) renderSettlements();
+}
+
+function renderCategoryBreakdown(total){
+  const wrap=document.getElementById('catBreakdownWrap');
+  const sums={};
+  Object.values(payHistory).forEach(arr=>arr.forEach(p=>{
+    const c=p.category||'other';
+    sums[c]=(sums[c]||0)+p.amount;
+  }));
+  const cats=Object.keys(sums);
+  if(cats.length===0||total===0){wrap.innerHTML='';return;}
+  cats.sort((a,b)=>sums[b]-sums[a]);
+  wrap.innerHTML='<div class="cat-breakdown">'+
+    '<div class="form-label" style="margin-bottom:2px">CATEGORY BREAKDOWN</div>'+
+    cats.map(c=>{
+      const cm=CAT_META[c]||CAT_META.other;
+      const pct=Math.round((sums[c]/total)*100);
+      return '<div class="cat-bar-row">'+
+        '<div class="cat-bar-label">'+cm.emoji+' '+cm.label+'</div>'+
+        '<div class="cat-bar-track"><div class="cat-bar-fill" style="width:'+pct+'%;background:'+cm.color+'"></div></div>'+
+        '<div class="cat-bar-amt">'+fmt(sums[c])+'</div>'+
+      '</div>';
+    }).join('')+
+  '</div>';
+}
+
+function toggleAcc(id){
+  const body=document.getElementById(id);
+  const arrow=document.getElementById(id+'-arrow');
+  const isOpen=body.classList.contains('open');
+  body.classList.toggle('open',!isOpen);
+  arrow.classList.toggle('open',!isOpen);
+}
+
+function calculate(){
+  if(members.length<2){showToast('⚠️ Kam se kam 2 log chahiye!');return;}
+  const total=members.reduce((s,m)=>s+m.amount,0);
+  const share=total/members.length;
+  const balances=members.map(m=>({...m,balance:m.amount-share}));
+  const creditors=balances.filter(b=>b.balance>0.01).sort((a,b)=>b.balance-a.balance);
+  const debtors=balances.filter(b=>b.balance<-0.01).sort((a,b)=>a.balance-b.balance);
+  settlements=[];
+  const cr=creditors.map(c=>({...c,rem:c.balance}));
+  const dr=debtors.map(d=>({...d,rem:d.balance}));
+  let ci=0,di=0;
+  while(ci<cr.length&&di<dr.length){
+    const amt=Math.min(cr[ci].rem,-dr[di].rem);
+    if(amt>0.01) settlements.push({from:dr[di].name,to:cr[ci].name,amount:amt,fromColor:dr[di].color,toColor:cr[ci].color});
+    cr[ci].rem-=amt;dr[di].rem+=amt;
+    if(cr[ci].rem<0.01)ci++;
+    if(dr[di].rem>-0.01)di++;
+  }
+  settled=new Array(settlements.length).fill(false);
+  saveData();
+  renderSettlements();
+  document.getElementById('settleSection').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function renderSettlements(){
+  const sec=document.getElementById('settleSection');
+  sec.style.display='block';
+  const list=document.getElementById('settleList');
+  const done=settled.filter(Boolean).length;
+  document.getElementById('settleCount').textContent=done+'/'+settlements.length+' settled';
+  if(settlements.length===0){
+    list.innerHTML='<div class="success-banner">✅ Sabka barabar hai! Koi settlement nahi bacha.</div>';
+    return;
+  }
+  const info='<div class="info-banner">💡 Minimum '+settlements.length+' transaction'+(settlements.length>1?'s':'')+' mein sab settle ho jaayega</div>';
+  const items=settlements.map((s,i)=>
+    '<div class="settle-item '+(settled[i]?'done':'')+'" id="st'+i+'">'+
+      '<div class="s-pair">'+
+        '<div class="s-from"><div class="s-ava" style="background:'+s.fromColor+'20;color:'+s.fromColor+'">'+initials(s.from)+'</div></div>'+
+        '<div class="s-from"><div class="s-name">'+escapeHtml(s.from)+'</div></div>'+
+        '<div class="s-arrow">→</div>'+
+        '<div class="s-to"><div class="s-ava" style="background:'+s.toColor+'20;color:'+s.toColor+'">'+initials(s.to)+'</div></div>'+
+        '<div class="s-to"><div class="s-name">'+escapeHtml(s.to)+'</div></div>'+
+      '</div>'+
+      '<div class="s-amount">'+fmt(s.amount)+'</div>'+
+      '<button class="done-btn '+(settled[i]?'marked':'')+'" onclick="markDone('+i+')">'+(settled[i]?'✓ Done':'Mark done')+'</button>'+
+    '</div>'
+  ).join('');
+  const footer=done===settlements.length?'<div class="success-banner" style="margin-top:14px">🎉 Saari payments complete! Trip cleared!</div>':'';
+  list.innerHTML=info+items+footer;
+}
+
+function markDone(i){settled[i]=!settled[i];saveData();renderSettlements();}
+
+function escapeHtml(s){
+  const d=document.createElement('div');
+  d.textContent=s;
+  return d.innerHTML;
+}
+
+function showToast(msg){
+  const t=document.createElement('div');
+  t.className='toast';
+  t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s';setTimeout(()=>t.remove(),300)},2000);
+}
+
+let calcOpen=false;
+let calcCurrent='0';
+let calcExpr='';
+let calcPrev='';
+let calcPendingOp='';
+let calcNewNum=true;
+
+function toggleCalc(){
+  calcOpen=!calcOpen;
+  document.getElementById('calcPanel').className='calc-panel '+(calcOpen?'visible':'hidden');
+  document.getElementById('calcToggleBtn').textContent=calcOpen?'✕':'🧮';
+}
+
+function updateCalcDisplay(){
+  document.getElementById('calcDisp').textContent=calcCurrent;
+  document.getElementById('calcExpr').textContent=calcExpr;
+}
+
+function calcNum(n){
+  if(calcNewNum){calcCurrent=n;calcNewNum=false;}
+  else calcCurrent=calcCurrent==='0'?n:calcCurrent+n;
+  updateCalcDisplay();
+}
+function calcDot(){
+  if(calcNewNum){calcCurrent='0.';calcNewNum=false;}
+  else if(!calcCurrent.includes('.')) calcCurrent+='.';
+  updateCalcDisplay();
+}
+function calcBS(){
+  if(calcCurrent.length>1) calcCurrent=calcCurrent.slice(0,-1);
+  else calcCurrent='0';
+  calcNewNum=false;
+  updateCalcDisplay();
+}
+function calcC(){
+  calcCurrent='0';calcExpr='';calcPrev='';calcPendingOp='';calcNewNum=true;
+  updateCalcDisplay();
+}
+function calcOp(op){
+  const cur=parseFloat(calcCurrent);
+  if(calcPrev!==''&&!calcNewNum){
+    const res=doCalc(parseFloat(calcPrev),cur,calcPendingOp);
+    calcCurrent=String(Math.round(res*1e10)/1e10);
+    calcPrev=calcCurrent;
+  } else {
+    calcPrev=calcCurrent;
+  }
+  if(op==='%'){calcCurrent=String(parseFloat(calcPrev)/100);calcPrev='';calcPendingOp='';calcNewNum=true;updateCalcDisplay();return;}
+  calcPendingOp=op;
+  calcExpr=calcPrev+' '+op;
+  calcNewNum=true;
+  updateCalcDisplay();
+}
+function doCalc(a,b,op){
+  if(op==='÷') return b!==0?a/b:0;
+  if(op==='×') return a*b;
+  if(op==='−') return a-b;
+  if(op==='+') return a+b;
+  return b;
+}
+function calcEq(){
+  if(calcPrev===''||calcPendingOp==='') return;
+  const a=parseFloat(calcPrev),b=parseFloat(calcCurrent);
+  const res=doCalc(a,b,calcPendingOp);
+  calcExpr=calcPrev+' '+calcPendingOp+' '+calcCurrent+' =';
+  calcCurrent=String(Math.round(res*1e10)/1e10);
+  calcPrev='';calcPendingOp='';calcNewNum=true;
+  updateCalcDisplay();
+}
+function useCalcVal(){
+  const val=parseFloat(calcCurrent);
+  if(!isNaN(val)&&val>0){
+    document.getElementById('amtInp').value=Math.round(val*100)/100;
+    showToast('✅ Value copied to amount!');
+    if(calcOpen) toggleCalc();
+  }
+}
+function calcSplit(){
+  const total=parseFloat(calcCurrent);
+  const n=members.length||2;
+  if(!isNaN(total)&&total>0){
+    const per=total/n;
+    calcCurrent=String(Math.round(per*100)/100);
+    calcExpr=total+' ÷ '+n+' =';
+    updateCalcDisplay();
+  } else showToast('⚠️ Pehle total enter karo');
+}
+
+document.addEventListener('keydown',function(e){
+  if(!calcOpen) return;
+  const k=e.key;
+  if(k>='0'&&k<='9') calcNum(k);
+  else if(k==='.') calcDot();
+  else if(k==='Backspace') calcBS();
+  else if(k==='Enter'||k==='=') calcEq();
+  else if(k==='+') calcOp('+');
+  else if(k==='-') calcOp('−');
+  else if(k==='*') calcOp('×');
+  else if(k==='/'){e.preventDefault();calcOp('÷');}
+  else if(k==='Escape') toggleCalc();
+});
+
+try{
+  loadData();
+  render();
+  if(settlements.length>0) renderSettlements();
+}catch(e){
+  console.error('Init error:',e);
+  render();
+}
+</script>
+</body>
+</html>
